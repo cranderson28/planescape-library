@@ -181,6 +181,10 @@ h1.title { font-family: var(--f-display); font-weight: 600; font-size: 38px; lin
 .rtext h2 { font-family: var(--f-display); font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: .05em; margin: 6px 0 14px; text-wrap: balance; }
 .rtext p { font-size: 20px; line-height: 1.6; margin: 0 0 1em; }
 .rtext .tag { font-family: var(--f-display); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--oxblood); }
+.tpager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 0; padding-top: 16px; border-top: 1px solid rgba(0,0,0,.18); font-family: var(--f-display); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.tpager-top { margin: 0 0 18px; padding: 0 0 12px; border-top: 0; border-bottom: 1px solid rgba(0,0,0,.18); }
+.tpager button { min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--oxblood); color: var(--oxblood); font-family: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; border-radius: 2px; }
+.tpager button:disabled { opacity: .3; cursor: default; }
 .reader.is-image .rtext, .reader.is-text .viewer { display: none; }
 
 @media (min-width: 700px) {
@@ -309,6 +313,19 @@ const BOOKS = [
     entries: [
       { id: 'lore-example', title: 'Example lore entry', tag: 'Placeholder', date: 'Nov 1, 2026', kind: 'text',
         body: ['This is an example entry. Write the lore here, one string per paragraph.', 'Entries marked revealed: false stay off the shelf until you are ready for the party to read them.'] },
+      { id: 'paging-test', title: 'Paging test', tag: 'Test', date: 'Nov 27, 2026', kind: 'text', revealed: false,
+        body: [
+          'Page one. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          'Page one. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          'Page one. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          '---',
+          'Page two. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          'Page two. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          'Page two. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          '---',
+          'Page three. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
+          'Page three. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.'
+        ] },
       { id: 'lore-hidden', title: 'Hidden example', tag: 'Placeholder', date: 'Nov 1, 2026', kind: 'text', revealed: false,
         body: ['You will not see this one until its revealed flag changes.'] }
     ] },
@@ -486,6 +503,51 @@ $('#pPrev').addEventListener('click', () => turn(-1));
 $('#pNext').addEventListener('click', () => turn(1));
 addEventListener('resize', () => { if (curEntry && curEntry.kind === 'image') vLayout(false); });
 
+
+/* ============ TEXT PAGES: scroll within a page, Prev/Next between pages ============ */
+const TP = { pages: [[]], i: 0, id: '' };
+const wc = (s) => s.trim().split(/\s+/).length;
+function textPages(body) {
+  const out = [[]];
+  const manual = body.some((s) => s.trim() === '---');
+  let words = 0;
+  body.forEach((s) => {
+    if (s.trim() === '---') { if (out[out.length - 1].length) out.push([]); words = 0; return; }
+    if (!manual && words >= 550 && out[out.length - 1].length) { out.push([]); words = 0; }
+    out[out.length - 1].push(s); words += wc(s);
+  });
+  if (!out[out.length - 1].length && out.length > 1) out.pop();
+  return out;
+}
+function drawTextPage() {
+  const inn = $('#rtextIn');
+  inn.querySelectorAll('p, .tpager').forEach((n) => n.remove());
+  const n = TP.pages.length;
+  TP.pages[TP.i].forEach((s) => inn.appendChild(Object.assign(document.createElement('p'), { textContent: s })));
+  if (n > 1) {
+    const mkBar = (cls) => {
+      const bar = document.createElement('div'); bar.className = 'tpager ' + cls;
+      const mk = (label, aria, d) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+        b.setAttribute('aria-label', aria); b.disabled = TP.i + d < 0 || TP.i + d >= n;
+        b.addEventListener('click', () => textTurn(d)); return b;
+      };
+      const c = Object.assign(document.createElement('span'), { textContent: 'Page ' + (TP.i + 1) + ' of ' + n });
+      bar.append(mk('\u2039 Previous', 'Previous page', -1), c, mk('Next \u203a', 'Next page', 1));
+      return bar;
+    };
+    inn.insertBefore(mkBar('tpager-top'), inn.querySelector('p'));
+    inn.appendChild(mkBar('tpager-bot'));
+  }
+  $('#rtext').scrollTop = 0;
+}
+function textTurn(d) {
+  const i = TP.i + d;
+  if (i < 0 || i >= TP.pages.length) return;
+  TP.i = i; drawTextPage();
+  try { localStorage.setItem('lib-page-' + TP.id, String(i)); } catch (_) {}
+}
+
 function showEntry(e, b, animate) {
   if (curEntry === e) return;
   $('#rTitle').textContent = e.title;
@@ -505,8 +567,9 @@ function showEntry(e, b, animate) {
     const t = Object.assign(document.createElement('div'), { className: 'tag', textContent: tagText(e) });
     const h = Object.assign(document.createElement('h2'), { textContent: e.title });
     inn.append(t, h);
-    (e.body || []).forEach((s) => inn.appendChild(Object.assign(document.createElement('p'), { textContent: s })));
-    $('#rtext').scrollTop = 0;
+    TP.pages = textPages(e.body || []); TP.id = e.id; TP.i = 0;
+    try { const n = parseInt(localStorage.getItem('lib-page-' + e.id), 10); if (n >= 0 && n < TP.pages.length) TP.i = n; } catch (_) {}
+    drawTextPage();
   }
   if (!animate) readerEl.classList.add('noanim');
   readerEl.inert = false; readerEl.classList.add('open'); curEntry = e;
