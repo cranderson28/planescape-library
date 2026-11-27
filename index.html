@@ -327,7 +327,10 @@ const BOOKS = [
 /* ============ SHELF ============ */
 const $ = (s) => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const live = (b) => b.entries.filter((e) => e.revealed !== false);
+/* DM preview: open the site with ?dm=909 to see hidden entries (marked HIDDEN). Players never see them. */
+const PREVIEW = (() => { try { return new URLSearchParams(location.search).get('dm') === '909'; } catch (_) { return false; } })();
+const live = (b) => b.entries.filter((e) => PREVIEW || e.revealed !== false);
+const tagText = (e) => e.tag + (PREVIEW && e.revealed === false ? ' (hidden)' : '');
 const countText = (b) => { const n = live(b).length; return n + ' ' + (n === 1 ? b.unit[0] : b.unit[1]); };
 const bookEl = $('#book'), readerEl = $('#reader');
 let curBook = null, curEntry = null;
@@ -372,7 +375,7 @@ function fillBook(b) {
     const a = document.createElement('a'); a.className = 'row'; a.href = '#' + e.id;
     const th = e.thumb ? Object.assign(document.createElement('img'), { src: e.thumb, alt: '', className: 'thumb', loading: 'lazy' }) : Object.assign(document.createElement('div'), { className: 'thumb', innerHTML: DOC });
     const mid = document.createElement('div'); mid.style.minWidth = 0;
-    const tg = Object.assign(document.createElement('div'), { className: 'tag', textContent: e.tag });
+    const tg = Object.assign(document.createElement('div'), { className: 'tag', textContent: tagText(e) });
     const nm = Object.assign(document.createElement('div'), { className: 'name', textContent: e.title });
     const dt = Object.assign(document.createElement('div'), { className: 'date', textContent: e.date + (e.pages && e.pages.length > 1 ? ' · ' + e.pages.length + ' pages' : '') });
     mid.append(tg, nm, dt);
@@ -503,7 +506,7 @@ function showEntry(e, b, animate) {
     hint.classList.remove('gone'); clearTimeout(V.hintTimer); V.hintTimer = setTimeout(() => hint.classList.add('gone'), 6000);
   } else {
     const inn = $('#rtextIn'); inn.textContent = '';
-    const t = Object.assign(document.createElement('div'), { className: 'tag', textContent: e.tag });
+    const t = Object.assign(document.createElement('div'), { className: 'tag', textContent: tagText(e) });
     const h = Object.assign(document.createElement('h2'), { textContent: e.title });
     inn.append(t, h);
     (e.body || []).forEach((s) => inn.appendChild(Object.assign(document.createElement('p'), { textContent: s })));
