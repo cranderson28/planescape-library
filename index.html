@@ -264,7 +264,8 @@ h1.title { font-family: var(--f-display); font-weight: 600; font-size: 38px; lin
 
 <script>
 /* ============ CONTENT: edit this list to add books and entries ============
-   revealed: false hides an entry until you flip it to true (or delete the flag).
+   revealed: false hides an entry. To release it, set revealed: 'YYYY-MM-DDTHH:MM' (the reveal time).
+   Each book lists newest reveal first and shows the reveal date.
    kind 'image' opens a pinch-zoom viewer (give w and h in pixels). Use src for one image, or pages: [...] for several
    images (swipe or use the arrows to turn them). Images do NOT need to match in size: a page is either a path string
    (uses the entry's w and h) or { src, w, h, alt } with its own size. Give the entry w and h of its first page.
@@ -312,7 +313,7 @@ const BOOKS = [
     blurb: 'What the party has learned about the planes and the people in them.',
     entries: [
       { id: 'lore-example', title: 'Example lore entry', tag: 'Placeholder', date: 'Nov 1, 2026', kind: 'text',
-        body: ['This is an example entry. Write the lore here, one string per paragraph.', 'Entries marked revealed: false stay off the shelf until you are ready for the party to read them.'] },
+        body: ['This is an example entry. Write the lore here, one string per paragraph.', 'Entries marked revealed: false stay off the shelf until you release them.'] },
       { id: 'paging-test', title: 'Paging test', tag: 'Test', date: 'Nov 27, 2026', kind: 'text', revealed: false,
         body: [
           'Page one. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust. The streets of Sigil fold back on themselves, and a careful walker learns which turns to trust.',
@@ -342,7 +343,15 @@ const $ = (s) => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* DM preview: open the site with ?dm=909 to see hidden entries (marked HIDDEN). Players never see them. */
 const PREVIEW = (() => { try { return new URLSearchParams(location.search).get('dm') === '909'; } catch (_) { return false; } })();
-const live = (b) => b.entries.filter((e) => PREVIEW || e.revealed !== false);
+const stamp = (e) => (typeof e.revealed === 'string' ? e.revealed : '');
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dateText = (e) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(stamp(e)); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : e.date; };
+/* newest reveal first; entries with no reveal stamp keep their written order after the stamped ones; hidden ones last (preview only) */
+const live = (b) => b.entries
+  .map((e, i) => [e, i])
+  .filter(([e]) => PREVIEW || e.revealed !== false)
+  .sort(([a, i], [c, j]) => ((a.revealed === false) - (c.revealed === false)) || (stamp(c) > stamp(a) ? 1 : stamp(c) < stamp(a) ? -1 : i - j))
+  .map(([e]) => e);
 const tagText = (e) => e.tag + (PREVIEW && e.revealed === false ? ' (hidden)' : '');
 const countText = (b) => { const n = live(b).length; return n + ' ' + (n === 1 ? b.unit[0] : b.unit[1]); };
 const bookEl = $('#book'), readerEl = $('#reader');
@@ -390,7 +399,7 @@ function fillBook(b) {
     const mid = document.createElement('div'); mid.style.minWidth = 0;
     const tg = Object.assign(document.createElement('div'), { className: 'tag', textContent: tagText(e) });
     const nm = Object.assign(document.createElement('div'), { className: 'name', textContent: e.title });
-    const dt = Object.assign(document.createElement('div'), { className: 'date', textContent: e.date + (e.pages && e.pages.length > 1 ? ' · ' + e.pages.length + ' pages' : '') });
+    const dt = Object.assign(document.createElement('div'), { className: 'date', textContent: dateText(e) + (e.pages && e.pages.length > 1 ? ' · ' + e.pages.length + ' pages' : '') });
     mid.append(tg, nm, dt);
     const ch = document.createElement('span'); ch.innerHTML = CHEV; ch.style.color = 'var(--ink-soft)';
     a.append(th, mid, ch); rows.appendChild(a);
