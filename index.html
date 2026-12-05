@@ -264,6 +264,7 @@ h1.title { font-family: var(--f-display); font-weight: 600; font-size: 38px; lin
 
 <script>
 /* ============ CONTENT: edit this list to add books and entries ============
+   On a book, revealed: false hides the whole book from the shelf (remove the flag to show it).
    revealed: false hides an entry. To release it, set revealed: 'YYYY-MM-DDTHH:MM' (the reveal time).
    Each book lists newest reveal first and shows the reveal date.
    kind 'image' opens a pinch-zoom viewer (give w and h in pixels). Use src for one image, or pages: [...] for several
@@ -301,7 +302,7 @@ const BOOKS = [
         alt: 'Wide illustrated panorama map of Sigil, the City of Doors, with landmarks along its length.',
         hint: 'Pinch to zoom, drag to pan. Turn your phone sideways to see more at once.' }
     ] },
-  { id: 'sigis', title: 'S.I.G.I.S.', color: 'var(--oxblood)', unit: ['issue', 'issues'],
+  { id: 'sigis', title: 'S.I.G.I.S.', color: 'var(--oxblood)', unit: ['issue', 'issues'], revealed: false,
     blurb: 'Back issues of the city newsletter.',
     entries: [
     ] },
@@ -333,6 +334,7 @@ const $ = (s) => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* DM preview: open the site with ?dm=909 to see hidden entries (marked HIDDEN). Players never see them. */
 const PREVIEW = (() => { try { return new URLSearchParams(location.search).get('dm') === '909'; } catch (_) { return false; } })();
+const SHELF = BOOKS.filter((b) => PREVIEW || b.revealed !== false);
 const stamp = (e) => (typeof e.revealed === 'string' ? e.revealed : '');
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dateText = (e) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(stamp(e)); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : e.date; };
@@ -352,7 +354,7 @@ const look = [
   { h: 92, l: 3, r: 7, t: -0.15 }, { h: 82, l: 12, r: 2, t: 0.3 }
 ];
 const pile = $('#pile');
-BOOKS.forEach((b, i) => {
+SHELF.forEach((b, i) => {
   const a = document.createElement('a');
   const k = look[i % look.length];
   a.className = 'spine'; a.href = '#' + b.id;
@@ -361,7 +363,7 @@ BOOKS.forEach((b, i) => {
   a.style.setProperty('--h', k.h + 'px'); a.style.setProperty('--l', k.l + 'px');
   a.style.setProperty('--r', k.r + 'px'); a.style.setProperty('--tilt', k.t + 'deg');
   a.innerHTML = '<span class="t"></span><span class="n"></span>';
-  a.firstChild.textContent = b.title; a.lastChild.textContent = countText(b);
+  a.firstChild.textContent = b.title + (PREVIEW && b.revealed === false ? ' (hidden)' : ''); a.lastChild.textContent = countText(b);
   a.addEventListener('click', (ev) => {
     ev.preventDefault();
     a.classList.add('pulled');
@@ -584,12 +586,12 @@ function hideEntry() {
 /* ============ ROUTING (hash: #book-id or #entry-id) ============ */
 function curHash() { try { return decodeURIComponent(location.hash.slice(1)); } catch (_) { return ''; } }
 function findEntry(id) {
-  for (const b of BOOKS) for (const e of live(b)) if (e.id === id) return { b, e };
+  for (const b of SHELF) for (const e of live(b)) if (e.id === id) return { b, e };
   return null;
 }
 function route(first) {
   const id = curHash(), hit = findEntry(id);
-  const book = hit ? hit.b : BOOKS.find((b) => b.id === id);
+  const book = hit ? hit.b : SHELF.find((b) => b.id === id);
   if (book) showBook(book, !first); else hideBook();
   if (hit) showEntry(hit.e, hit.b, !first); else hideEntry();
   updateNav();
